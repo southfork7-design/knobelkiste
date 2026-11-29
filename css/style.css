@@ -62,6 +62,8 @@ button { font: inherit; color: inherit; }
 .menu-head h1 { margin: 0; font-size: 34px; letter-spacing: -0.02em; }
 .menu-head p { margin: 4px 0 0; color: var(--muted); }
 .game-list { display: flex; flex-direction: column; gap: 10px; padding-bottom: 24px; }
+.menu-foot { padding: 4px 4px 28px; text-align: center; font-size: 12px; line-height: 1.5; color: var(--muted); }
+.menu-foot a { color: inherit; }
 .game-card {
   display: flex; align-items: center; gap: 14px;
   padding: 14px 16px; text-align: left;

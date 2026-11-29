@@ -77,3 +77,8 @@ Online (GitHub Pages): https://southfork7-design.github.io/knobelkiste/
 Neue Fassung veröffentlichen: committen, `VERSION` in `sw.js` hochzählen, `git push origin main` – nach 1–2 Minuten ist sie online.
 Auf dem Handy wird Brave benutzt: Seite in Brave öffnen → Menü ⋮ → „App installieren“ / „Zum Startbildschirm hinzufügen“.
 Brave-Shields stören die App nicht (keine Werbung, keine Tracker, keine fremden Server).
+
+## Urheber
+
+© 2026 Sven Schmiedecke – alle Rechte vorbehalten  
+E-Mail: it@feldbrief.de

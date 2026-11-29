@@ -84,7 +84,8 @@ function showMenu() {
       </div>
       <button class="icon-btn sound-toggle" aria-label="Geräusche ein/aus">${sound.enabled ? '🔈' : '🔇'}</button>
     </header>
-    <div class="game-list">${games.map((g) => card(g, `data-game="${g.id}"`)).join('')}</div>`;
+    <div class="game-list">${games.map((g) => card(g, `data-game="${g.id}"`)).join('')}</div>
+    <footer class="menu-foot">© 2026 Sven Schmiedecke · <a href="mailto:it@feldbrief.de">it@feldbrief.de</a></footer>`;
   app.querySelector('.sound-toggle').addEventListener('click', (e) => {
     sound.setEnabled(!sound.enabled);
     e.currentTarget.textContent = sound.enabled ? '🔈' : '🔇';
