@@ -31,9 +31,17 @@ export function createShell(root, { name, level, label = null, lives = 0, onExit
     else onExit(act === 'back' ? 'menu' : act); // 'menu' | 'restart' | 'next'
   };
 
+  // Kurz nach dem Erscheinen nimmt der Dialog keine Klicks an: Am Handy folgt
+  // dem Loslassen des Fingers noch ein Klick an derselben Stelle – der soll nicht
+  // versehentlich „Nochmal“ o. Ä. auslösen.
+  let shownAt = -Infinity;
+  overlay.addEventListener('click', (e) => {
+    if (performance.now() - shownAt < 500) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
   function showOverlay(html) {
     overlay.innerHTML = `<div class="card">${html}</div>`;
     overlay.hidden = false;
+    shownAt = performance.now();
   }
 
   return {
