@@ -349,7 +349,9 @@ export function mountNonogram(root, { level, onWin, onExit, color = false, puzzl
       saveState();
       sound.bump();
       shell.vibrate([30, 40, 30]);
-      if (lives <= 0) lose();
+      // Dialog erst nach kurzer Pause: sonst landet das Antippen, das am Handy
+      // nach dem Loslassen ausgelöst wird, auf „Nochmal“ und leert das Feld wortlos.
+      if (lives <= 0) { over = true; clearSave(); setTimeout(() => { if (svg.isConnected) lose(); }, 700); }
       return;
     }
     if (d.action === 'set' && d.v !== CROSS) sound.click(); else sound.tick();
