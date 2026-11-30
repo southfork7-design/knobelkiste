@@ -126,9 +126,19 @@ function play(root, L, { level, onWin, onExit }) {
     return alive.length ? Math.max(...alive.map((id) => L.plates[id].layer)) : -1;
   }
 
+  // Teile schwingen nach, während schon weitergespielt wird: Solange ein Teil eine
+  // laufende Bewegung hat (plateTok), stellt render es nicht hart auf seine Endlage.
+  const plateTok = new Array(L.plates.length).fill(0);
+  const shown = L.plates.map(() => null);          // zuletzt gezeichnete Lage
+  const plateJobs = new Set();
+  let tokSeq = 0;
+  const stopPlates = () => plateTok.fill(0);
+
   function render() {
     L.plates.forEach((pl, i) => {
+      if (plateTok[i]) return;
       const pose = s.poses[pl.id];
+      shown[i] = pose;
       const g = layers[i].g;
       g.style.display = pose ? '' : 'none';
       g.style.opacity = '';
@@ -277,10 +287,10 @@ function play(root, L, { level, onWin, onExit }) {
     await doMove([selected, hi]);
   }
 
-  // ---------- Animation (zusammen höchstens etwa 0,5 s) ----------
+  // ---------- Animation: Schraube 0,22 s, Teile pendeln und fallen in echter Zeit ----------
   // Endet immer: Der Bild-Zeitstempel kann vor t0 liegen (daher t ≥ 0), ein Fehler
   // im Bild beendet nur diese Animation, und ein Wecker greift, falls keine Bilder kommen.
-  function animate(ms, tick) {
+  function animate(ms, tick, alive = () => true) {
     return new Promise((resolve) => {
       const t0 = performance.now();
       let ended = false;
@@ -288,7 +298,7 @@ function play(root, L, { level, onWin, onExit }) {
       const alarm = setTimeout(done, ms + 400);
       const step = (now) => {
         if (ended) return;
-        if (!svg.isConnected) return done();
+        if (!svg.isConnected || !alive()) return done();
         const t = Math.max(0, Math.min(1, (now - t0) / ms));
         try { tick(t); } catch { return done(); }
         if (t < 1) requestAnimationFrame(step); else done();
@@ -308,8 +318,8 @@ function play(root, L, { level, onWin, onExit }) {
       const lift = Math.sin(Math.PI * t) * 3;
       e.setAttribute('transform', `translate(${x0 + (x1 - x0) * k} ${y0 + (y1 - y0) * k - lift}) scale(${1 + 0.15 * Math.sin(Math.PI * t)})`);
     }).then(() => sound.click()));
-    // gleichzeitig: Teile pendeln, rutschen an Stiften ab oder fallen
-    // (Zwischenlagen aus der Simulation, auf höchstens 0,5 s gerafft)
+    // gleichzeitig: Teile pendeln, prallen an Stiften ab oder fallen – in echter Zeit
+    // (Bildfolgen aus der Simulation). Gewartet wird nur auf die Schraube.
     let falls = 0;
     const lerpPose = (p, q, f) => {
       const d = Math.atan2(Math.sin(q.θ - p.θ), Math.cos(q.θ - p.θ));
@@ -318,19 +328,33 @@ function play(root, L, { level, onWin, onExit }) {
     L.plates.forEach((pl, pi) => {
       const a = prev.poses[pl.id], b = next.poses[pl.id];
       if (!a || a === b) return;
-      const frames = [a, ...(rec.get(pl.id) || []), ...(b ? [b] : [])];
+      const src = rec.get(pl.id) || [];
+      const frames = [a, ...src, ...(b ? [b] : [])];
       if (frames.length < 2) return;
       const g = layers[pi].g;
-      const ms = Math.min(500, 120 + frames.length * 12);
+      const ms = src.dt ? (frames.length - 1) * src.dt * 1000 : Math.min(500, 120 + frames.length * 12);
+      // Schwang das Teil noch vom letzten Zug, aus der gezeichneten Lage weich übergehen
+      const from = plateTok[pi] && shown[pi] ? shown[pi] : null;
+      const tok = (plateTok[pi] = ++tokSeq);
       if (!b) falls++;
-      jobs.push(animate(ms, (t) => {
+      const job = animate(ms, (t) => {
         const x = t * (frames.length - 1), k = Math.min(frames.length - 2, Math.floor(x));
-        g.setAttribute('transform', poseTransform(lerpPose(frames[k], frames[k + 1], x - k)));
-        if (!b) g.style.opacity = String(Math.min(1, 3 * (1 - t)));
-      }).then(() => { if (!b) { g.style.display = 'none'; g.style.opacity = ''; } }));
+        let p = lerpPose(frames[k], frames[k + 1], x - k);
+        if (from && t * ms < 150) p = lerpPose(from, p, (t * ms) / 150);
+        shown[pi] = p;
+        g.setAttribute('transform', poseTransform(p));
+        if (!b) g.style.opacity = String(Math.min(1, 4 * (1 - t)));
+      }, () => plateTok[pi] === tok).then(() => {
+        plateJobs.delete(job);
+        if (plateTok[pi] !== tok) return;
+        plateTok[pi] = 0;
+        shown[pi] = b;
+        if (!b) { g.style.display = 'none'; g.style.opacity = ''; }
+      });
+      plateJobs.add(job);
     });
     if (falls) sound.whoosh();
-    await Promise.all(jobs);
+    await jobs[0];
   }
 
   async function doMove(m) {
@@ -368,6 +392,7 @@ function play(root, L, { level, onWin, onExit }) {
       busy = false;
       s = history.pop();
       moves = Math.max(0, moves - 1);
+      stopPlates();
       render();
       saveState();
     }, 450);
@@ -387,6 +412,7 @@ function play(root, L, { level, onWin, onExit }) {
     moves = Math.max(0, moves - 1);
     selected = -1;
     clearHint();
+    stopPlates();
     render();
     saveState();
     sound.tick();
@@ -438,7 +464,8 @@ function play(root, L, { level, onWin, onExit }) {
     z = zFit; clampView();
     const details = [`${moves} Züge`, timeText(performance.now() - t0), mistakesText(mistakes)];
     if (hints) details.push(`${hints} ${hints === 1 ? 'Tipp' : 'Tipps'}`);
-    setTimeout(() => shell.win(details), 300);
+    // erst wenn das letzte Teil ganz herausgefallen ist
+    Promise.all([...plateJobs]).then(() => setTimeout(() => { if (svg.isConnected) shell.win(details); }, 300));
     onWin && onWin(level);
   }
   function lose() {

@@ -95,6 +95,11 @@ function hitsPeg(plate, pose, pegs, slack = 0) {
 // Pendeln um Punkt B: dreht in Richtung der Schwerkraft, bis der Schwerpunkt unter B
 // hängt oder das Teil an einen Stift stößt (dann bleibt es angelehnt).
 function swing(plate, pose, B, pegs, rec) {
+  const end = swingRest(plate, pose, B, pegs);
+  if (rec && end !== pose) pendulum(plate, pose, B, end, pegs, rec);
+  return end;
+}
+function swingRest(plate, pose, B, pegs) {
   const h = plate.holes.find((hh) => { const w = toWorld(pose, hh); return Math.hypot(w[0] - B[0], w[1] - B[1]) < ALIGN; });
   const v = [plate.com[0] - h[0], plate.com[1] - h[1]];
   if (Math.hypot(v[0], v[1]) < 1e-6) return pose;
@@ -111,14 +116,60 @@ function swing(plate, pose, B, pegs, rec) {
       let lo = prev, hi = θ;
       for (let it = 0; it < 12; it++) { const mid = (lo + hi) / 2; if (hitsPeg(plate, at(mid), pegs)) hi = mid; else lo = mid; }
       if (Math.abs(lo - θ0) < 1e-9) return pose;
-      const p = at(lo);
-      if (rec) rec.push(p);
-      return p;
+      return at(lo);
     }
-    if (rec) rec.push(at(θ));
     prev = θ;
   }
   return at(θ0 + delta);
+}
+
+// Nur für die Darstellung: Pendeln mit Schwung, Nachschwingen und Abprallen (60 Bilder
+// je Sekunde). Die Ruhelage bestimmt swingRest; das Pendel bleibt auf dessen Weg:
+// Endet das Teil an einem Stift, prallt es dort ab; hängt es frei, schwingt es über
+// die Ruhelage hinaus, so weit Platz ist. Das letzte Bild ist genau die Ruhelage.
+const SWING_DAMP = 2.4, BOUNCE = 0.3;
+function pendulum(plate, pose, B, end, pegs, rec) {
+  const h = plate.holes.find((hh) => { const w = toWorld(pose, hh); return Math.hypot(w[0] - B[0], w[1] - B[1]) < ALIGN; });
+  const com = plate.com, v = [com[0] - h[0], com[1] - h[1]], d = Math.hypot(v[0], v[1]);
+  // Trägheit eines dünnen Stabzugs um den Schwerpunkt, dann um den Drehpunkt (Steiner)
+  let mass = 0, inert = 0;
+  for (let k = 1; k < plate.points.length; k++) {
+    const [x1, y1] = plate.points[k - 1], [x2, y2] = plate.points[k];
+    const len = Math.hypot(x2 - x1, y2 - y1), mx = (x1 + x2) / 2 - com[0], my = (y1 + y2) / 2 - com[1];
+    mass += len; inert += len ** 3 / 12 + len * (mx * mx + my * my);
+  }
+  const k2 = Math.max(inert, 0.1) / Math.max(mass, 0.5) + d * d;
+  const at = (θ) => { const [rx, ry] = rot(θ, h); return { θ: normAngle(θ), tx: B[0] - rx, ty: B[1] - ry }; };
+  const θ0 = pose.θ, dir = Math.sign(normAngle(end.θ - θ0)) || 1;
+  const θend = θ0 + normAngle(end.θ - θ0);
+  const θeq = θ0 + normAngle(Math.PI / 2 - Math.atan2(v[1], v[0]) - θ0);
+  const atRest = Math.abs(normAngle(θend - θeq)) < 1e-3;
+  // Anschläge in Schwingrichtung (stop) und beim Nachschwingen hinter der Ruhelage (over)
+  let stop = atRest ? Infinity : θend * dir, over = Infinity;
+  if (atRest) {
+    const amp = Math.abs(θend - θ0);
+    for (let x = 0.01; x <= amp; x += 0.01) if (hitsPeg(plate, at(θend + dir * x), pegs)) { over = θend * dir + Math.max(0, x - 0.01); break; }
+  }
+  let θ = θ0, ω = Math.abs(Math.sin(θ0 - θeq)) < 0.05 ? dir * 0.6 : 0;   // aus der Kipplage anstoßen
+  const SUB = 4, dt = 1 / 60 / SUB, out = [];
+  for (let f = 0; f < 150; f++) {
+    for (let s = 0; s < SUB; s++) {
+      ω += (-(GRAV * d / k2) * Math.sin(θ - θeq) - SWING_DAMP * ω) * dt;
+      θ += ω * dt;
+      const lim = Math.min(stop, over);
+      if (θ * dir > lim) { θ = lim * dir; ω = -ω * BOUNCE; }
+      if (θ * dir < θ0 * dir) { θ = θ0; ω = Math.max(0, ω * dir) * dir; }
+    }
+    out.push(θ);
+    if (Math.abs(ω) < 0.05 && Math.abs(θ - θend) < 0.01) break;
+  }
+  // die letzten Bilder sanft genau in die Ruhelage führen
+  const n = out.length, tail = Math.min(12, n);
+  for (let k = 0; k < n; k++) {
+    const w = k < n - tail ? 0 : (k - (n - tail) + 1) / tail;
+    rec.push(at(out[k] + (θend - out[k]) * w * w));
+  }
+  rec.dt = 1 / 60;
 }
 
 // Fallen: kleine Starrkörper-Simulation (Schwerkraft, Stifte mit Reibung).
@@ -129,7 +180,11 @@ function fall(plate, pose, pegs, bottom, rec) {
   const way = pegs.filter((q) => q[0] > g0.x0 - PEG && q[0] < g0.x1 + PEG && q[1] > g0.y0 - PEG);
   // Kein Stift im Weg nach unten: fällt einfach heraus
   if (!way.length) {
-    if (rec) for (let k = 1; k <= 12; k++) rec.push({ θ: pose.θ, tx: pose.tx, ty: pose.ty + (k / 12) ** 2 * (bottom + 2 - g0.y0) });
+    if (rec) {
+      const D = bottom + 2 - g0.y0, n = Math.max(2, Math.ceil(Math.sqrt((2 * D) / GRAV) * 60));
+      for (let k = 1; k <= n; k++) rec.push({ θ: pose.θ, tx: pose.tx, ty: pose.ty + Math.min(D, 0.5 * GRAV * (k / 60) ** 2) });
+      rec.dt = 1 / 60;
+    }
     return null;
   }
   const com = plate.com;
@@ -168,6 +223,7 @@ function fall(plate, pose, pegs, bottom, rec) {
     return out;
   };
   let calm = 0;
+  if (rec) rec.dt = 3 * DT;
   for (let step = 0; step < 900; step++) {
     vy += GRAV * DT;
     const cs = contacts();

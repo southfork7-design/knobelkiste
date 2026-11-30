@@ -1,6 +1,6 @@
 // Schraubwerk – Level-Generator. Jedes Level wird mit dem Löser geprüft.
 import { mulberry32, randInt, shuffle } from '../../rng.js';
-export const VERSION = 6; // bei Änderungen am Generator hochzählen (gespeicherte Level verwerfen)
+export const VERSION = 7; // bei Änderungen am Generator hochzählen (gespeicherte Level verwerfen)
 
 import { covers, hasHoleAt, initialState, solve, legalMoves, screwBlocked, applyMove } from './model.js';
 
@@ -30,9 +30,13 @@ export function levelParams(level) {
   return {
     cols, rows,
     plates: Math.round(cols * rows * (level <= 3 ? 0.3 : 0.4)),
-    holeShare: 0.35,
-    minFree: Math.max(5, Math.round(cols * rows * 0.06)),
-    hideScrews: level <= 3 ? 0.3 : 0.6,
+    // Wenige freie Löcher: Man muss überlegen, welche Schraube wohin kommt.
+    // (Bei einem Drittel Löcher gewann auch, wer wahllos zog.)
+    holeShare: 0.1,
+    minFree: Math.max(3, Math.round(cols * rows * 0.02)),
+    earlyDepth: 8,       // die ersten 8 wahllosen Züge führen nie in eine Sackgasse
+    layer2At: 0.6,       // ab 60 % Bedeckung kommen Teile übereinander: mehr verdeckte Schrauben
+    hideScrews: level <= 3 ? 0.5 : 0.9,
     seed: level * 8191 + 1237,
   };
 }
@@ -103,7 +107,7 @@ function buildLevel(params, rnd) {
       if (!p || used.has(key(p))) continue;
       const pts = pointsOf(p);
       // erst flächig füllen, danach eine zweite Ebene über die erste legen
-      const want = coveredPts < cols * rows * 0.8 ? 0 : 1;
+      const want = coveredPts < cols * rows * params.layer2At ? 0 : 1;
       const cost = pts.reduce((a, i) => a + (cover[i] - want) ** 2 + (cover[i] < want ? 0.5 : 0), 0) / pts.length + rnd() * 0.5;
       if (!best || cost < best.cost) best = { p, pts, cost };
     }
@@ -166,7 +170,7 @@ export function generateLevel(level) {
     if (legalMoves(L, s0).length === 0) continue;
     const res = solve(L, s0, 4000);
     if (!res || !res.path) continue;
-    if (earlyDeadEnd(L, s0, rnd)) { fallback ||= { ...L, solution: res.path, score: 0, attempts: attempt }; continue; }
+    if (earlyDeadEnd(L, s0, rnd, 4, params.earlyDepth)) { fallback ||= { ...L, solution: res.path, score: 0, attempts: attempt }; continue; }
     // Bevorzugt: viele verdeckte Schrauben (Reihenfolge wird wichtig), lange Lösung
     const covered = s0.screws.filter((_, i) => screwBlocked(L, s0, i)).length;
     const score = res.path.length + covered * 3;
