@@ -1,6 +1,6 @@
 // Schraubwerk – Level-Generator. Jedes Level wird mit dem Löser geprüft.
 import { mulberry32, randInt, shuffle } from '../../rng.js';
-export const VERSION = 7; // bei Änderungen am Generator hochzählen (gespeicherte Level verwerfen)
+export const VERSION = 8; // bei Änderungen am Generator hochzählen (gespeicherte Level verwerfen)
 
 import { covers, hasHoleAt, initialState, solve, legalMoves, screwBlocked, applyMove } from './model.js';
 
@@ -31,8 +31,8 @@ export function levelParams(level) {
     cols, rows,
     plates: Math.round(cols * rows * (level <= 3 ? 0.3 : 0.4)),
     // Wenige freie Löcher: Man muss überlegen, welche Schraube wohin kommt.
-    // (Bei einem Drittel Löcher gewann auch, wer wahllos zog.)
-    holeShare: 0.1,
+    // (Bei einem Drittel Löcher gewann auch, wer wahllos zog; jede Schraube hält Teile auf.)
+    holeShare: 0.2,
     minFree: Math.max(3, Math.round(cols * rows * 0.02)),
     earlyDepth: 8,       // die ersten 8 wahllosen Züge führen nie in eine Sackgasse
     layer2At: 0.6,       // ab 60 % Bedeckung kommen Teile übereinander: mehr verdeckte Schrauben
@@ -164,6 +164,7 @@ export function generateLevel(level) {
   const rnd = mulberry32(params.seed);
   let best = null, fallback = null;
   for (let attempt = 1; attempt <= 40; attempt++) {
+    if (best && attempt > 3) break;
     const L = buildLevel(params, rnd);
     const s0 = initialState(L);
     if (s0.poses.some((p) => p === null)) continue;          // nichts soll sofort fallen
@@ -175,7 +176,6 @@ export function generateLevel(level) {
     const covered = s0.screws.filter((_, i) => screwBlocked(L, s0, i)).length;
     const score = res.path.length + covered * 3;
     if (!best || score > best.score) best = { ...L, solution: res.path, score, attempts: attempt };
-    if (best && attempt >= 3) break;
   }
   return { ...(best || fallback), level };
 }

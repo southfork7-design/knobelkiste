@@ -62,26 +62,22 @@ export function hasHoleAt(plate, pose, q) {
 const normAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 // ---------- Physik ----------
-// Jede Schraube, die Teile hält, ragt als Stift vom Brett bis zu ihrem obersten
-// gehaltenen Teil. Teile in diesen Lagen (die sie nicht hält) stoßen daran an.
-// Teile verschiedener Lagen gehen aneinander vorbei.
+// Jede Schraube ragt als Stift aus dem Brett. Ein Teil stößt an jede Schraube, die es
+// nicht hält – außer an denen, die beim Start der Bewegung schon unter ihm liegen.
+// Teile untereinander gehen aneinander vorbei (verschiedene Lagen).
 export const PEG = 0.18;              // Stiftradius
 const REACH = THICK + PEG;            // Abstand Stiftmitte – Strebenmitte bei Berührung
 
-// Stifte, an die ein Teil stoßen kann (Weltpunkte)
-function pegsFor(level, s, plate, tops) {
+// Stifte, an die ein Teil stoßen kann (Weltpunkte): jede Schraube, die das Teil nicht
+// hält und unter der es nicht schon liegt (über die gleitet es hinweg). Auch Schrauben
+// ohne eigenes Teil ragen heraus und halten auf.
+function pegsFor(level, s, plate, pose) {
   const out = [];
   s.screws.forEach((hi, j) => {
-    if (tops[j] >= plate.layer && !s.pins[j].includes(plate.id)) out.push(level.holes[hi]);
+    const q = level.holes[hi];
+    if (!s.pins[j].includes(plate.id) && !covers(plate, pose, q)) out.push(q);
   });
   return out;
-}
-function topsOf(level, s) {
-  return s.pins.map((ps) => {
-    let t = -1;
-    for (const id of ps) if (s.poses[id] && level.plates[id].layer > t) t = level.plates[id].layer;
-    return t;
-  });
 }
 function hitsPeg(plate, pose, pegs, slack = 0) {
   const g = geo(plate, pose), m = PEG + slack;
@@ -290,18 +286,24 @@ function settle(level, s, rec) {
   const poses = s.poses.slice();
   const cnt = new Array(poses.length).fill(0), last = new Array(poses.length).fill(-1);
   s.pins.forEach((ps, i) => { for (const id of ps) if (s.poses[id]) { cnt[id]++; last[id] = i; } });
-  const tops = topsOf(level, s);
   const bottom = level.rows + 0.5;
   for (const pl of level.plates) {
     const pose = poses[pl.id];
     if (!pose || cnt[pl.id] >= 2) continue;
-    const pegs = pegsFor(level, s, pl, tops);
+    // nur Stifte in Reichweite: schneller und gleiche Merk-Schlüssel, solange sich dort nichts ändert
+    let pegs = pegsFor(level, s, pl, pose);
+    const g = geo(pl, pose);
     const frames = rec ? [] : null;
     if (cnt[pl.id] === 1) {
       const B = level.holes[s.screws[last[pl.id]]];
+      let R = 0;
+      for (const q of g.pts) R = Math.max(R, Math.hypot(q[0] - B[0], q[1] - B[1]));
+      R += REACH + 0.02;
+      pegs = pegs.filter((q) => Math.hypot(q[0] - B[0], q[1] - B[1]) <= R);
       poses[pl.id] = rec ? swing(pl, pose, B, pegs, frames)
         : cached('s', pl, pose, pegs, B.join(','), () => swing(pl, pose, B, pegs, null));
     } else {
+      pegs = pegs.filter((q) => q[0] > g.x0 - PEG - 0.01 && q[0] < g.x1 + PEG + 0.01 && q[1] > g.y0 - PEG - 0.01);
       poses[pl.id] = rec ? fall(pl, pose, pegs, bottom, frames)
         : cached('f', pl, pose, pegs, '', () => fall(pl, pose, pegs, bottom, null));
     }
@@ -312,14 +314,16 @@ function settle(level, s, rec) {
 }
 
 // Stifte, an denen ein lose liegendes Teil gerade anliegt (für die Löser-Bewertung)
-function supports(level, s, tops) {
+function supports(level, s) {
   const out = new Set();
-  const held = new Set(s.pins.flat());
+  const hold = new Array(s.poses.length).fill(0);
+  s.pins.forEach((ps) => { for (const id of ps) if (s.poses[id]) hold[id]++; });
   for (const pl of level.plates) {
     const pose = s.poses[pl.id];
-    if (!pose || held.has(pl.id)) continue;
+    if (!pose || hold[pl.id] >= 2) continue;   // liegt lose oder hängt an einer Schraube
     s.screws.forEach((hi, j) => {
-      if (tops[j] >= pl.layer && hitsPeg(pl, pose, [level.holes[hi]], 0.03)) out.add(j);
+      const q = level.holes[hi];
+      if (!s.pins[j].includes(pl.id) && !covers(pl, pose, q) && hitsPeg(pl, pose, [q], 0.03)) out.add(j);
     });
   }
   return out;
@@ -389,10 +393,11 @@ export function rankedMoves(level, s, limit = 10) {
     return c;
   });
   const moves = [];
-  const sup = supports(level, s, topsOf(level, s));
+  const sup = supports(level, s);
   s.screws.forEach((_, i) => {
     const mine = s.pins[i].filter((id) => s.poses[id]);
-    if (!mine.length || screwBlocked(level, s, i)) return;
+    // Schrauben ohne Teil nur dann, wenn ein Teil an ihnen hängen bleibt
+    if ((!mine.length && !sup.has(i)) || screwBlocked(level, s, i)) return;
     let v = sup.has(i) ? 8 : 0;
     for (const id of mine) v += hold[id] === 1 ? 10 : hold[id] === 2 ? 3 : 1;
     free.forEach((hi, k) => moves.push({ m: [i, hi], v: v - 4 * pinCost[k] }));
