@@ -10,6 +10,10 @@
 // Kreuze sind nur Notizen: Sie kosten nie ein Herz und zählen bei dieser Prüfung
 // nicht mit (geprüft werden nur Füllungen und die Lücken fertiger Zeilen/Spalten).
 // Ist eine Zeile/Spalte fertig, bekommen ihre übrigen Felder von selbst ein Kreuz.
+// Weil ein Fehler oft erst viele Züge später sichtbar wird, merkt sich das Spiel
+// den letzten Stand ohne falsches Feld (auch kein Kreuz auf einem Bildfeld).
+// Kostet ein Zug ein Herz, bietet ein Dialog an, dorthin zurückzuspringen –
+// ohne zu verraten, welches Feld falsch war.
 // Der Stand im laufenden Level wird im Browser gespeichert (Neuladen, Menü);
 // „Neu“, „Nochmal“, Lösen und das nächste Level verwerfen ihn.
 // Farbbilder (color: true): mehrere Farben, je Farbe ein Werkzeug; zwischen
@@ -46,6 +50,7 @@ export function mountNonogram(root, { level, onWin, onExit, color = false, puzzl
   const FULL = (1 << (colors + 1)) - 1;
   const st = new Uint8Array(N);
   const undoStack = [];
+  let lastGood = new Uint8Array(N); // letzter Stand ohne falsches Feld
   let drag = null; // laufendes Tippen/Wischen
   let lives = LIVES, hints = 0, mistakes = 0, over = false, tool = 1;
   let t0 = performance.now();
@@ -341,6 +346,7 @@ export function mountNonogram(root, { level, onWin, onExit, color = false, puzzl
     undoStack.push(d.orig); // die Auto-Kreuze gehören zum selben Schritt
     const hurt = d.action === 'set' && d.v !== CROSS && lineState(d.orig).bad > d.bad0;
     autoCross();
+    noteGood();
     render();
     if (hurt) {
       // sichtbarer Regelverstoß: kostet ein Herz
@@ -352,6 +358,7 @@ export function mountNonogram(root, { level, onWin, onExit, color = false, puzzl
       // Dialog erst nach kurzer Pause: sonst landet das Antippen, das am Handy
       // nach dem Loslassen ausgelöst wird, auf „Nochmal“ und leert das Feld wortlos.
       if (lives <= 0) { over = true; clearSave(); setTimeout(() => { if (svg.isConnected) lose(); }, 700); }
+      else setTimeout(() => { if (svg.isConnected && !over) offerRewind(); }, 700);
       return;
     }
     if (d.action === 'set' && d.v !== CROSS) sound.click(); else sound.tick();
@@ -373,10 +380,50 @@ export function mountNonogram(root, { level, onWin, onExit, color = false, puzzl
   function undo() {
     if (over || !undoStack.length) return;
     st.set(undoStack.pop());
+    noteGood();
     clearHint();
     render();
     saveState();
     sound.tick();
+  }
+
+  // ---------- Zurück zum letzten fehlerfreien Stand ----------
+  const isWrong = (a, i) => a[i] !== EMPTY && colorOf(a[i]) !== pixels[i];
+  const hasWrong = (a) => { for (let i = 0; i < N; i++) if (isWrong(a, i)) return true; return false; };
+  const sameState = (a, b) => { for (let i = 0; i < N; i++) if (a[i] !== b[i]) return false; return true; };
+  function noteGood() { if (!hasWrong(st)) lastGood = st.slice(); }
+  // Wie viele Züge zurück liegt der fehlerfreie Stand? (-1: nicht mehr im Verlauf)
+  function rewindSteps() {
+    for (let k = undoStack.length - 1; k >= 0; k--) if (sameState(undoStack[k], lastGood)) return undoStack.length - k;
+    return -1;
+  }
+  function offerRewind() {
+    if (!hasWrong(st)) return;
+    const n = rewindSteps();
+    const how = n === 1 ? 'Das nimmt den letzten Zug zurück.'
+      : n > 1 ? `Das nimmt die letzten ${n} Züge zurück.`
+      : 'Der Verlauf reicht nicht so weit zurück; der Stand wird direkt wiederhergestellt.';
+    const card = shell.showCard(`<h2>Fehler</h2>
+      <p>Seit dem letzten fehlerfreien Stand ist mindestens ein Feld falsch gefüllt oder gekreuzt. ${how}</p>
+      <button class="primary" data-rewind="yes">Zum fehlerfreien Stand</button>
+      <button class="secondary" data-rewind="no">Weiterspielen</button>`);
+    card.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-rewind]');
+      if (!b) return;
+      shell.hideCard();
+      if (b.dataset.rewind === 'yes') rewind();
+    });
+  }
+  function rewind() {
+    if (over) return;
+    const n = rewindSteps();
+    if (n > 0) undoStack.length -= n;
+    else undoStack.push(st.slice()); // Sprung selbst rückgängig machbar, wenn der Verlauf fehlt
+    st.set(lastGood);
+    clearHint();
+    render();
+    saveState();
+    sound.whoosh();
   }
 
   // ---------- Tipp ----------
@@ -486,7 +533,7 @@ export function mountNonogram(root, { level, onWin, onExit, color = false, puzzl
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
         level, R, K, st: hex(st), lives, hints, mistakes, time: performance.now() - t0,
-        undo: undoStack.slice(-40).map(hex),
+        undo: undoStack.slice(-40).map(hex), good: hex(lastGood),
       }));
     } catch {}
   }
@@ -498,6 +545,13 @@ export function mountNonogram(root, { level, onWin, onExit, color = false, puzzl
       lives = sv.lives; hints = sv.hints; mistakes = sv.mistakes;
       t0 = performance.now() - sv.time;
       undoStack.push(...sv.undo.filter((u) => u.length === N).map(unhex));
+      if (sv.good && sv.good.length === N) lastGood = unhex(sv.good);
+      else if (!hasWrong(st)) lastGood = st.slice();
+      else { // ältere Spielstände: frühesten Verlaufsstand vor dem ersten Fehler nehmen
+        const k = undoStack.findIndex(hasWrong);
+        if (k > 0) lastGood = undoStack[k - 1].slice();
+        else if (k < 0 && undoStack.length) lastGood = undoStack[undoStack.length - 1].slice();
+      }
       shell.setCounter(timeText(sv.time).replace(' min', ''));
     }
   } catch {}
