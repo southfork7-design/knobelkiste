@@ -1,2 +1,9 @@
 # Fertige Übergabe-Pakete (werden mit tools/uebergabe/paket.py gebaut)
 /Übergabe/
+
+# Zwischen- und Konfliktdateien des Synchronisierungsprogramms
+.~*.tmp
+*(# Name clash *
+
+# Lokale Claude-Einstellungen
+.claude/
