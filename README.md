@@ -78,6 +78,16 @@ Neue Fassung veröffentlichen: committen, `VERSION` in `sw.js` hochzählen, `git
 Auf dem Handy wird Brave benutzt: Seite in Brave öffnen → Menü ⋮ → „App installieren“ / „Zum Startbildschirm hinzufügen“.
 Brave-Shields stören die App nicht (keine Werbung, keine Tracker, keine fremden Server).
 
+## Weitergeben (Übergabe-Paket)
+Für andere Personen gibt es eine Spieleübersicht und ein Übergabe-Paket (ZIP):
+- `Funktionen Knobelkiste.pdf` – alle Spiele und Funktionen mit Bildern (`Bilder/`, nur erzeugte Level, keine echten Daten).
+  Quelle: `tools/uebergabe/funktionen.html`; neu erzeugen mit `node tools/uebergabe/funktionen-pdf.cjs`.
+- Paket bauen: `python tools/uebergabe/paket.py` → `Übergabe/Knobelkiste-Uebergabe-<Datum>.zip` (nicht in Git).
+  Inhalt: `1 - Zuerst lesen.txt` (Anleitung, Quelle `tools/uebergabe/Zuerst lesen.txt`), `2 - Funktionen Knobelkiste.pdf`,
+  `3 - Knobelkiste-App` (genau die Dateien aus `FILES` in `sw.js`), `4 - Am Windows-PC spielen.cmd` (kleiner Webserver
+  ohne Installation, `tools/uebergabe/pc-start.ps1`).
+- Vor dem Weitergeben: Ändert sich an Spielen etwas, Bilder und PDF erneuern, dann das Paket neu bauen.
+
 ## Urheber
 
 © 2026 Sven Schmiedecke – alle Rechte vorbehalten  

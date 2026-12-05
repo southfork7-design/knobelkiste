@@ -1,0 +1,83 @@
+KNOBELKISTE – ZUERST LESEN
+==========================
+
+Die Knobelkiste ist eine Sammlung von Logikrätseln fürs Handy: 11 Spiele mit
+unendlich vielen, immer lösbaren Leveln. Ohne Werbung, ohne Konto, und nach
+dem ersten Öffnen auch ohne Internet. Was alles drin ist, steht in
+„2 - Funktionen Knobelkiste.pdf“.
+
+Stand: {STAND}
+
+
+INHALT DIESER ZIP-DATEI
+-----------------------
+1 - Zuerst lesen.txt              diese Anleitung
+2 - Funktionen Knobelkiste.pdf    alle Spiele und Funktionen, mit Bildern
+3 - Knobelkiste-App               die App selbst (ein Ordner mit Webseiten-Dateien)
+4 - Am Windows-PC spielen.cmd     startet die Knobelkiste am Windows-PC
+Hilfsdateien                      wird von Datei 4 gebraucht, nicht löschen
+
+Zuerst die ZIP-Datei entpacken (rechte Maustaste → „Alle extrahieren …“).
+Aus der noch gepackten ZIP-Datei heraus funktioniert nichts.
+
+
+SCHRITT 1: AUFS HANDY BRINGEN
+-----------------------------
+Die Knobelkiste ist eine Web-App. Das Handy braucht sie einmal von einer
+Internetadresse, danach ist sie installiert und läuft auch ohne Internet.
+Den Ordner aus der ZIP-Datei kann man nicht direkt aufs Handy kopieren
+und öffnen – dafür gibt es diese zwei Wege:
+
+  Weg A – Sie haben einen Link bekommen
+    Den Link auf dem Handy öffnen und weiter mit Schritt 2.
+
+  Weg B – Eigene Internetadresse
+    Den Ordner „3 - Knobelkiste-App“ mit seinem ganzen Inhalt auf einen
+    eigenen Webspace hochladen. Wichtig: Die Adresse muss mit https://
+    beginnen, sonst lässt sich die App nicht installieren.
+    Geeignet ist jeder Webspace mit https, zum Beispiel die eigene
+    Homepage beim Hosting-Anbieter, GitHub Pages oder Netlify.
+    Danach die Adresse auf dem Handy öffnen und weiter mit Schritt 2.
+
+
+SCHRITT 2: AUF DEM HANDY INSTALLIEREN
+-------------------------------------
+  1. Die Adresse im Browser öffnen (Brave oder Chrome).
+  2. Oben rechts das Menü ⋮ antippen.
+  3. „App installieren“ oder „Zum Startbildschirm hinzufügen“ wählen.
+  4. Die Knobelkiste liegt jetzt als Symbol auf dem Startbildschirm.
+
+Ab jetzt die Knobelkiste immer über dieses Symbol starten.
+
+
+AM WINDOWS-PC SPIELEN (WAHLWEISE)
+---------------------------------
+Doppelklick auf „4 - Am Windows-PC spielen.cmd“. Es öffnet sich ein
+schwarzes Fenster und danach die Knobelkiste im Browser.
+  - Das schwarze Fenster offen lassen, solange gespielt wird.
+    Zum Beenden das Fenster schließen.
+  - Warnt Windows beim ersten Mal („Der Computer wurde durch Windows
+    geschützt“), auf „Weitere Informationen“ und dann „Trotzdem ausführen“
+    klicken.
+  - Der Spielstand am PC ist getrennt vom Spielstand auf dem Handy.
+
+
+GUT ZU WISSEN
+-------------
+- Der Spielstand wird nur auf dem eigenen Gerät gespeichert, im Browser.
+  Wer die Browserdaten der Seite löscht oder die App deinstalliert,
+  verliert den Spielstand.
+- Die App verschickt keine Daten, zeigt keine Werbung und braucht kein Konto.
+- Updates:
+    Weg A (Link): Updates kommen von selbst, sobald das Handy online ist.
+    Weg B (eigene Adresse): Ein Update kommt als neue ZIP-Datei. Den Ordner
+    „3 - Knobelkiste-App“ einfach durch den neuen ersetzen. Der Spielstand
+    bleibt erhalten, solange die Internetadresse gleich bleibt.
+
+
+URHEBER
+-------
+© 2026 Sven Schmiedecke – alle Rechte vorbehalten
+E-Mail: it@feldbrief.de
+Die Knobelkiste ist für den eigenen Gebrauch bestimmt. Weitergabe an andere
+nur mit Zustimmung des Urhebers.

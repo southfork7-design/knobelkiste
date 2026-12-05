@@ -1,0 +1,149 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Knobelkiste – Funktionen</title>
+<!-- Quelle für „Funktionen Knobelkiste.pdf“. PDF neu erzeugen: node tools/uebergabe/funktionen-pdf.cjs -->
+<style>
+@page{size:A4;margin:14mm 15mm 16mm}
+*{box-sizing:border-box}
+:root{--acc:#2f6f6a}
+body{margin:0;font:11pt/1.45 "Segoe UI",system-ui,sans-serif;color:#1d2330;background:#fff}
+h1{font-size:22pt;margin:0 0 1mm;color:#1d2330}.lead{color:#5f6878;margin:0 0 6mm}
+.blk{break-inside:avoid;margin-bottom:4mm}.blk h2{font-size:12.5pt;color:var(--acc);border-bottom:1.5px solid #dfe3ea;padding-bottom:1mm;margin:0 0 1.5mm}
+.blk ul{margin:0;padding-left:5mm}.blk li{margin:.6mm 0;font-size:10pt}
+.blk p{margin:0 0 1mm;font-size:10pt}
+.cols{columns:2;column-gap:8mm}
+.ans{break-before:page}
+.ans h2{font-size:20pt;margin:0 0 2mm;letter-spacing:-.01em}
+.ans .sub{color:#5f6878;margin:0 0 5mm}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:5mm 4mm}
+.grid figure{margin:0;break-inside:avoid}
+.grid img{display:block;width:100%;border:1px solid #d5d9e0;border-radius:6px;box-shadow:0 2px 8px rgba(20,30,50,.12)}
+.grid figcaption{margin-top:1.5mm;font-size:8.5pt;line-height:1.3;display:flex;gap:1.5mm;align-items:baseline}
+.grid figcaption b{color:var(--acc);min-width:4mm}
+</style></head><body>
+<h1>Knobelkiste – Spiele und Funktionen</h1>
+<p class="lead">Eine Sammlung von Logikrätseln fürs Handy: 11 Spiele mit unendlich vielen, immer lösbaren Leveln. Ohne Werbung, ohne Konto, ohne Internet nach dem ersten Öffnen.</p>
+<div class="cols">
+
+<div class="blk"><h2>Grundprinzip</h2><ul>
+<li>Läuft als App auf dem Handy-Startbildschirm, gemacht für Android-Handys (Hochformat)</li>
+<li>Funktioniert auch im Browser am PC oder Tablet</li>
+<li><b>Keine Werbung</b>, keine Käufe in der App, keine Musik, kein Konto</li>
+<li>Nach dem ersten Öffnen <b>offline</b> spielbar</li>
+<li>Der Spielstand bleibt nur auf dem eigenen Gerät; es werden keine Daten verschickt</li>
+<li>Heller und dunkler Modus (folgt der Einstellung des Handys)</li>
+<li>Nur leise, kurze Geräusche zu Aktionen, im Menü abschaltbar</li>
+</ul></div>
+
+<div class="blk"><h2>Für alle Spiele gleich</h2><ul>
+<li><b>Unendlich viele Level</b>, die mit der Zeit größer und schwieriger werden</li>
+<li><b>Jedes Level ist lösbar</b>: Die App prüft jedes neue Level, bevor es erscheint</li>
+<li>Bei den Logikrätseln gibt es genau eine Lösung, die man <b>ohne Raten</b> findet</li>
+<li>3 Herzen pro Level: Fehler und Tipps kosten ein Herz</li>
+<li><b>Tipp</b>-Knopf, wenn man nicht weiterkommt</li>
+<li>Rückgängig, wo es sinnvoll ist</li>
+<li>Große Felder lassen sich mit zwei Fingern zoomen und verschieben</li>
+<li>Ein angefangenes Level wird gespeichert und kann später weitergespielt werden</li>
+<li>Nüchterne Anzeige: Level, Zeit, Fehler, Züge – keine Lobsprüche, keine Fanfaren</li>
+</ul></div>
+
+<div class="blk"><h2>Pfeilwerk</h2><ul>
+<li>Pfeile in der richtigen Reihenfolge aus dem Feld schieben – jeder Pfeil fliegt nur, wenn sein Weg frei ist</li>
+<li>Von kleinen Feldern bis zu dicht gepackten Feldern mit mehreren Hundert Pfeilen</li>
+<li>Jedes 3. Level hat eine besondere Form (z. B. Raute)</li>
+</ul></div>
+
+<div class="blk"><h2>Pfeilwürfel</h2><ul>
+<li>Wie Pfeilwerk, aber die Pfeile liegen auf den Flächen eines Würfels oder Quaders</li>
+<li>Den Körper mit dem Finger frei drehen</li>
+<li>Jedes 3. Level: Gebilde aus mehreren Blöcken mit Wänden und verdeckten Stellen</li>
+</ul></div>
+
+<div class="blk"><h2>Kronenfeld</h2><ul>
+<li>Kronen so setzen, dass jede Zeile, jede Spalte und jede Farbfläche gleich viele Kronen hat; Kronen dürfen sich nicht berühren</li>
+<li>Erst 1, später 2 und 3 Kronen pro Zeile, Felder von 7×7 bis 16×16</li>
+<li>Tippen setzt ein Kreuz, Doppeltippen eine Krone; die App kreuzt Felder, die dann nicht mehr in Frage kommen, selbst an</li>
+</ul></div>
+
+<div class="blk"><h2>Gleisbau</h2><ul>
+<li>Eine Bahnstrecke legen: Die Zahlen am Rand sagen, wie viele Gleisstücke in jeder Zeile und Spalte liegen</li>
+<li><b>Einzelfeld:</b> 8×8 bis 18×24, später mit Felsen</li>
+<li><b>Großstrecke:</b> 2, 4 oder 6 Felder nacheinander lösen; am Ende entsteht eine große Gesamtkarte</li>
+</ul></div>
+
+<div class="blk"><h2>Bilderrätsel, Farbbilder, Großbild</h2><ul>
+<li>Zahlen am Rand verraten, welche Kästchen ausgemalt werden; zusammen ergibt sich ein Bild</li>
+<li><b>Bilderrätsel:</b> schwarz-weiß, 10×10 bis 30×40, anfangs mit eigenen Motiven</li>
+<li><b>Farbbilder:</b> mit 2 bis 4 Farben, 15×15 bis 30×35</li>
+<li><b>Großbild:</b> 4 Rätsel in beliebiger Reihenfolge, zusammen ein Bild bis 40×40</li>
+<li>Mit dem Finger über mehrere Kästchen wischen; fertige Zeilen werden automatisch zu Ende angekreuzt</li>
+</ul></div>
+
+<div class="blk"><h2>Schraubwerk</h2><ul>
+<li>Schrauben in freie Löcher umsetzen, bis alle Teile vom Brett gefallen sind</li>
+<li>Teile mit nur einer Schraube pendeln, stoßen an andere Schrauben und rutschen ab</li>
+<li>Bretter von 6×8 bis 12×17 Löchern mit bis zu 80 Teilen</li>
+</ul></div>
+
+<div class="blk"><h2>Farbräumer</h2><ul>
+<li>Figuren nach Farben in Behälter räumen; eine Ablage hilft, wenn kein passender Behälter offen ist</li>
+<li>Tore, aus denen weitere Figuren nachrücken</li>
+<li>Bretter bis 14×20 mit bis zu 300 Figuren</li>
+</ul></div>
+
+<div class="blk"><h2>Fallenfeld</h2><ul>
+<li>Verdeckte Fallen finden: Jede Zahl sagt, wie viele Fallen um das Feld herum liegen</li>
+<li>Felder von 10×10 bis 50×50, immer ohne Raten lösbar</li>
+<li>Tippen deckt auf, Doppeltippen setzt eine Fahne</li>
+</ul></div>
+
+<div class="blk"><h2>Kuschelfracht</h2><ul>
+<li>Formen über das Brett schieben; fährt eine Form über ein Plüschtier gleicher Farbe, fällt es hinein</li>
+<li>Nach und nach kommen Räume, Hindernisse, Formen mit fester Richtung und Schlösser dazu</li>
+<li>Bretter von 8×13 bis 16×26</li>
+</ul></div>
+
+<div class="blk"><h2>Farbschloss</h2><ul>
+<li>Einen versteckten Farbcode erraten; nach jedem Versuch zeigen Punkte, wie viele Farben richtig sind</li>
+<li><b>4 Stellen</b> mit 10 Versuchen oder <b>6 Stellen</b> mit 12 Versuchen</li>
+<li>6 bis 8 Farben, in höheren Leveln auch doppelte Farben</li>
+</ul></div>
+
+<div class="blk"><h2>Was man braucht</h2><ul>
+<li>Ein Android-Handy mit aktuellem Browser (z. B. Brave oder Chrome)</li>
+<li>Einmal Internet zum Installieren, danach nicht mehr</li>
+<li>Alternativ: ein PC mit aktuellem Browser</li>
+</ul></div>
+
+<div class="blk"><h2>Weitergabe, Lieferung und Updates</h2><ul>
+<li>Die Knobelkiste kommt <b>als Link</b> zum Öffnen und Installieren <b>oder als ZIP-Datei</b> (im Anhang einer E-Mail oder als Download-Link)</li>
+<li>Die ZIP-Datei enthält eine Anleitung, die App und diese Übersicht</li>
+<li>Beim Link kommen Updates von selbst, sobald das Handy online ist</li>
+<li>Bei der ZIP-Datei kommt ein Update als neue ZIP-Datei</li>
+<li>Der Spielstand bleibt bei Updates erhalten</li>
+</ul></div>
+
+<div class="blk"><h2>Urheber</h2><ul>
+<li>© 2026 Sven Schmiedecke – alle Rechte vorbehalten</li>
+<li>E-Mail: it@feldbrief.de</li>
+</ul></div>
+</div>
+
+<section class="ans"><h2>So sieht es aus</h2><p class="sub">Bilder aus der Knobelkiste in Handygröße.</p>
+<div class="grid">
+<figure><img src="../../Bilder/01-menue.png" alt=""><figcaption><b>1</b><span>Das Menü mit allen Spielen und dem aktuellen Level</span></figcaption></figure>
+<figure><img src="../../Bilder/02-pfeilwerk.png" alt=""><figcaption><b>2</b><span>Pfeilwerk – ein Level in Rautenform</span></figcaption></figure>
+<figure><img src="../../Bilder/03-pfeilwuerfel.png" alt=""><figcaption><b>3</b><span>Pfeilwürfel – zum Drehen</span></figcaption></figure>
+<figure><img src="../../Bilder/04-kronenfeld.png" alt=""><figcaption><b>4</b><span>Kronenfeld mit 2 Kronen je Zeile, Spalte und Farbfläche</span></figcaption></figure>
+<figure><img src="../../Bilder/05-gleisbau-einzelfeld.png" alt=""><figcaption><b>5</b><span>Gleisbau – Einzelfeld</span></figcaption></figure>
+<figure><img src="../../Bilder/06-gleisbau-grossstrecke.png" alt=""><figcaption><b>6</b><span>Gleisbau – Großstrecke, erstes von zwei Feldern</span></figcaption></figure>
+<figure><img src="../../Bilder/07-bilderraetsel.png" alt=""><figcaption><b>7</b><span>Bilderrätsel</span></figcaption></figure>
+<figure><img src="../../Bilder/08-farbbilder.png" alt=""><figcaption><b>8</b><span>Farbbilder mit mehreren Farben</span></figcaption></figure>
+<figure><img src="../../Bilder/09-grossbild.png" alt=""><figcaption><b>9</b><span>Großbild – vier Rätsel ergeben ein Bild</span></figcaption></figure>
+<figure><img src="../../Bilder/10-schraubwerk.png" alt=""><figcaption><b>10</b><span>Schraubwerk</span></figcaption></figure>
+<figure><img src="../../Bilder/11-farbraeumer.png" alt=""><figcaption><b>11</b><span>Farbräumer mit Behältern und Ablage</span></figcaption></figure>
+<figure><img src="../../Bilder/12-fallenfeld.png" alt=""><figcaption><b>12</b><span>Fallenfeld</span></figcaption></figure>
+<figure><img src="../../Bilder/13-kuschelfracht.png" alt=""><figcaption><b>13</b><span>Kuschelfracht</span></figcaption></figure>
+<figure><img src="../../Bilder/14-farbschloss.png" alt=""><figcaption><b>14</b><span>Farbschloss nach drei Versuchen</span></figcaption></figure>
+<figure><img src="../../Bilder/15-dunkelmodus.png" alt=""><figcaption><b>15</b><span>Das Menü im dunklen Modus</span></figcaption></figure>
+<figure><img src="../../Bilder/16-dunkelmodus-farbbilder.png" alt=""><figcaption><b>16</b><span>Farbbilder im dunklen Modus</span></figcaption></figure>
+</div></section>
+</body></html>

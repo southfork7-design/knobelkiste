@@ -26,6 +26,8 @@ Kommunikation mit der Nutzerin bzw. dem Nutzer auf Deutsch.
 - Nach fertigen Änderungen: committen und `git push origin main` (vorher `VERSION` in `sw.js` hochzählen).
 - Commits nur mit der privaten Adresse aus `git config user.email`; den lokalen Zweig `backup-vor-mailwechsel` nie pushen.
 - Auf dem Handy wird Brave benutzt (nicht Chrome).
+- Weitergabe an andere: `Funktionen Knobelkiste.pdf` und Übergabe-ZIP (`python tools/uebergabe/paket.py`), siehe README „Weitergeben“.
+  Kommt ein neues Spiel dazu, Übersicht (`tools/uebergabe/funktionen.html`, Bild in `Bilder/`) mitpflegen.
 
 ## Feinschliff pro Spiel
 Jedes Spiel wird in einer eigenen Sitzung überarbeitet. In so einer Sitzung:
