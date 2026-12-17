@@ -1,5 +1,5 @@
 // Offline-Cache. Bei jeder Änderung an der App VERSION hochzählen.
-const VERSION = 'knobelkiste-v50';
+const VERSION = 'knobelkiste-v51';
 const FILES = [
   './', './index.html', './css/style.css', './manifest.webmanifest',
   './js/app.js', './js/rng.js',
@@ -16,6 +16,7 @@ const FILES = [
   './js/games/crowns/game.js', './js/games/crowns/generator.js', './js/games/crowns/bank.js',
   './js/games/arrows/game.js', './js/games/arrows/generator.js', './js/games/arrows/shapes.js',
   './js/games/arrows3d/game.js', './js/games/arrows3d/generator.js',
+  './js/games/merge/game.js',
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png',
 ];
 self.addEventListener('install', (e) => {

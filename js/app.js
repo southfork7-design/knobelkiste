@@ -10,6 +10,7 @@ import { mountColors } from './games/colors/game.js';
 import { mountTraps } from './games/traps/game.js';
 import { mountPlush } from './games/plush/game.js';
 import { mountCodes4, mountCodes6 } from './games/codes/game.js';
+import { mountMerge } from './games/merge/game.js';
 import { routeParams } from './games/tracks/generator.js';
 import { sound } from './ui/sound.js';
 
@@ -22,7 +23,7 @@ function save() {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch {}
 }
 const state = load();
-for (const id of ['arrows', 'arrows3d', 'crowns', 'tracks', 'nonogram', 'nonogramColor', 'nonogramBig', 'screws', 'colors', 'traps', 'plush', 'codes4', 'codes6']) state[id] = state[id] || { level: 1, solved: 0 };
+for (const id of ['arrows', 'arrows3d', 'crowns', 'tracks', 'nonogram', 'nonogramColor', 'nonogramBig', 'screws', 'colors', 'traps', 'plush', 'codes4', 'codes6', 'merge4', 'merge5', 'merge6']) state[id] = state[id] || { level: 1, solved: 0 };
 state.tracksRoute = state.tracksRoute || { route: 1, done: 0, panels: [] };
 
 const GAMES = [
@@ -51,6 +52,22 @@ const GAMES = [
   { id: 'colors', name: 'Farbräumer', desc: 'Figuren nach Farben vom Brett holen', icon: '●', ready: true },
   { id: 'traps', name: 'Fallenfeld', desc: 'Fallen finden, Zahlen verraten die Nachbarn', icon: '✦', ready: true },
   { id: 'plush', name: 'Kuschelfracht', desc: 'Formen schieben, Plüschtiere einsammeln', icon: '❖', ready: true },
+  {
+    id: 'merge', name: '2-4-8…', desc: 'Gleiche Zahlen zusammenschieben und verdoppeln', icon: '⊕', ready: true,
+    meta: () => {
+      const best = [4, 5, 6].map((s) => { try { return JSON.parse(localStorage.getItem('knobelkiste-merge-best' + s))?.tile || 0; } catch { return 0; } });
+      const top = Math.max(...best);
+      return top ? `Beste: ${top.toLocaleString('de')}` : 'Noch kein Spiel';
+    },
+    modes: [
+      { id: 'merge4', name: '4×4', desc: 'Klassisches Spielfeld, Ziel: 2048',
+        meta: () => { try { const b = JSON.parse(localStorage.getItem('knobelkiste-merge-best4')); return b?.tile ? `Beste: ${b.tile.toLocaleString('de')}` : 'Noch kein Spiel'; } catch { return 'Noch kein Spiel'; } } },
+      { id: 'merge5', name: '5×5', desc: 'Mehr Platz, Ziel: 4096',
+        meta: () => { try { const b = JSON.parse(localStorage.getItem('knobelkiste-merge-best5')); return b?.tile ? `Beste: ${b.tile.toLocaleString('de')}` : 'Noch kein Spiel'; } catch { return 'Noch kein Spiel'; } } },
+      { id: 'merge6', name: '6×6', desc: 'Großes Spielfeld, Ziel: 8192',
+        meta: () => { try { const b = JSON.parse(localStorage.getItem('knobelkiste-merge-best6')); return b?.tile ? `Beste: ${b.tile.toLocaleString('de')}` : 'Noch kein Spiel'; } catch { return 'Noch kein Spiel'; } } },
+    ],
+  },
   {
     id: 'codes4', name: 'Farbschloss', desc: 'Versteckten Farbcode erraten', icon: '◉', ready: true,
     meta: () => `Level ${state.codes4.level}`,
@@ -112,7 +129,7 @@ function showModes(g) {
   app.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => startGame(b.dataset.mode)));
 }
 
-const MOUNT = { arrows: mountArrows, arrows3d: mountArrows3d, crowns: mountCrowns, tracks: mountTracks, nonogram: mountNonogram, nonogramColor: mountNonogramColor, nonogramBig: mountNonogramBig, screws: mountScrews, colors: mountColors, traps: mountTraps, plush: mountPlush, codes4: mountCodes4, codes6: mountCodes6 };
+const MOUNT = { arrows: mountArrows, arrows3d: mountArrows3d, crowns: mountCrowns, tracks: mountTracks, nonogram: mountNonogram, nonogramColor: mountNonogramColor, nonogramBig: mountNonogramBig, screws: mountScrews, colors: mountColors, traps: mountTraps, plush: mountPlush, codes4: mountCodes4, codes6: mountCodes6, merge4: (r, o) => mountMerge(r, { ...o, size: 4 }), merge5: (r, o) => mountMerge(r, { ...o, size: 5 }), merge6: (r, o) => mountMerge(r, { ...o, size: 6 }) };
 
 // Direkt-Link zum Testen: ?spiel=<id>&level=<n>
 // Mit ?level wird ein Testlevel gespielt, ohne den gespeicherten Spielstand zu ändern.
