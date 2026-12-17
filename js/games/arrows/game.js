@@ -16,6 +16,8 @@ const el = (tag, attrs = {}) => {
 const center = ([x, y]) => [x * C + C / 2, y * C + C / 2];
 
 export function mountArrows(root, { level, onWin, onExit }) {
+  const SAVE_KEY = 'knobelkiste-arrows-stand';
+  let _saveState = () => {}, _clearSave = () => {};
   const L = generateLevel(level);
   const { w, h, arrows } = L;
   const occ = new Int16Array(w * h).fill(-1);
@@ -26,7 +28,10 @@ export function mountArrows(root, { level, onWin, onExit }) {
   let over = false;
 
   const label = L.shape ? `Level ${level} · ${L.shape}` : null;
-  const shell = createShell(root, { name: 'Pfeilwerk', level, label, lives: LIVES, onExit, onHint: () => hint() });
+  const shell = createShell(root, {
+    name: 'Pfeilwerk', level, label, lives: LIVES, onHint: () => hint(),
+    onExit: (how) => { if (how === 'menu') _saveState(); else _clearSave(); onExit(how); },
+  });
   const full = { x: -C * 0.5, y: -C * 0.5, w: w * C + C, h: h * C + C };
   const svg = el('svg', { class: 'board arrows-board', preserveAspectRatio: 'xMidYMid meet' });
   shell.board.appendChild(svg);
@@ -87,6 +92,20 @@ export function mountArrows(root, { level, onWin, onExit }) {
     return v;
   });
   views.forEach((v) => { v.pathLen = v.body.getTotalLength(); place(v, 0); });
+  try {
+    const sv = JSON.parse(localStorage.getItem(SAVE_KEY));
+    if (sv && sv.level === level && sv.count === arrows.length) {
+      lives = sv.lives;
+      hintsUsed = sv.hintsUsed || 0;
+      for (let i = 0; i < sv.removed.length; i++) {
+        if (sv.removed[i] && i < views.length) {
+          const v = views[i]; v.removed = true;
+          for (const [x, y] of v.a.cells) occ[y * w + x] = -1;
+          remaining--; v.g.remove();
+        }
+      }
+    }
+  } catch {}
 
   // ---- Zoomen und Verschieben ----
   // Zwei Finger: zoomen; ein Finger ziehen: verschieben (auch ohne Zoom);
@@ -350,6 +369,15 @@ export function mountArrows(root, { level, onWin, onExit }) {
     over = true;
     shell.lose('Jeder Pfeil fliegt in Richtung seiner Spitze. Schau, was im Weg ist.');
   }
+
+  _saveState = () => {
+    if (over) return;
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify({ level, count: arrows.length, removed: views.map((v) => v.removed), lives, hintsUsed })); } catch {}
+  };
+  _clearSave = () => { try { localStorage.removeItem(SAVE_KEY); } catch {} };
+  const _onHide = () => { if (svg.isConnected && document.visibilityState === 'hidden') _saveState(); };
+  document.addEventListener('visibilitychange', _onHide);
+  window.addEventListener('pagehide', () => { if (svg.isConnected) _saveState(); });
 
   updateHud();
 }

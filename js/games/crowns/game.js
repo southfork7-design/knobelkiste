@@ -48,17 +48,20 @@ function regionColors(n, reg) {
 }
 
 export function mountCrowns(root, { level, onWin, onExit }) {
+  const SAVE_KEY = 'knobelkiste-crowns-stand';
+  let _saveState = () => {}, _clearSave = () => {};
   const { n, k, reg, stars } = generateLevel(level);
   const N = n * n;
   const state = new Uint8Array(N);
   const undoStack = [];
   let lives = LIVES, hintsUsed = 0, mistakes = 0;
   let over = false;
-  const t0 = performance.now();
+  let t0 = performance.now();
 
   const label = k > 1 ? `Level ${level} · ${k} Kronen` : null;
   const shell = createShell(root, {
-    name: 'Kronenfeld', level, label, lives: LIVES, onExit, onHint: () => hint(), onUndo: () => undo(),
+    name: 'Kronenfeld', level, label, lives: LIVES, onHint: () => hint(), onUndo: () => undo(),
+    onExit: (how) => { if (how === 'menu') _saveState(); else _clearSave(); onExit(how); },
   });
   const pad = 1.2;
   const full = { x: -pad, y: -pad, w: n * C + 2 * pad, h: n * C + 2 * pad };
@@ -385,6 +388,24 @@ export function mountCrowns(root, { level, onWin, onExit }) {
     clearInterval(timer);
     shell.lose(`Je ${k === 1 ? 'eine Krone' : k + ' Kronen'} pro Zeile, Spalte und Farbfeld – Kronen dürfen sich nicht berühren, auch nicht über Eck.`);
   }
+
+  const _sig = `${n}:${k}`;
+  _saveState = () => {
+    if (over) return;
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify({ level, sig: _sig, state: Array.from(state), lives, hintsUsed, mistakes, time: performance.now() - t0 })); } catch {}
+  };
+  _clearSave = () => { try { localStorage.removeItem(SAVE_KEY); } catch {} };
+  try {
+    const sv = JSON.parse(localStorage.getItem(SAVE_KEY));
+    if (sv && sv.level === level && sv.sig === _sig && sv.lives > 0 && sv.state && sv.state.length === N) {
+      for (let i = 0; i < N; i++) state[i] = sv.state[i] || 0;
+      lives = sv.lives; hintsUsed = sv.hintsUsed || 0; mistakes = sv.mistakes || 0;
+      t0 = performance.now() - (sv.time || 0);
+    }
+  } catch {}
+  const _onHide = () => { if (svg.isConnected && document.visibilityState === 'hidden') _saveState(); };
+  document.addEventListener('visibilitychange', _onHide);
+  window.addEventListener('pagehide', () => { if (svg.isConnected) _saveState(); });
 
   updateHud();
   render();

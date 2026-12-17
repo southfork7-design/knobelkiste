@@ -35,6 +35,7 @@ export async function mountTracks(root, { level, onWin, onExit }) {
   getLevel(level + 1); // nächstes Level schon vorbereiten
   mountBoard(root, L, {
     name: 'Gleisbau', label: `Level ${level} · ${L.W}×${L.H}`, level, onExit,
+    saveKey: 'knobelkiste-tracks-stand', saveSig: `${level}`,
     onSolved(details, shell) {
       shell.win(details);
       onWin && onWin(level);
@@ -79,6 +80,7 @@ export async function mountTrackRoute(root, { rs, save, onExit, intro = true }) 
 
   mountBoard(root, panel, {
     name: 'Großstrecke', label: `Strecke ${rs.route} · ${k + 1}/${R.count} · ${panel.W}×${panel.H}`, onExit,
+    saveKey: 'knobelkiste-tracksroute-stand', saveSig: `${rs.route}:${k}`,
     onSolved(details, sh) {
       rs.done = k + 1;
       const last = rs.done === R.count;
@@ -104,7 +106,9 @@ export async function mountTrackRoute(root, { rs, save, onExit, intro = true }) 
 }
 
 // ---------- Spielfeld (für beide Modi) ----------
-function mountBoard(root, L, { name, label, level, onExit, onSolved }) {
+function mountBoard(root, L, { name, label, level, onExit: rawOnExit, onSolved, saveKey, saveSig }) {
+  let _saveState = () => {}, _clearSave = () => {};
+  const onExit = (how) => { if (how === 'menu') _saveState(); else _clearSave(); rawOnExit(how); };
   const { W, H, rowC, colC, given, solution } = L;
   const N = W * H;
   const blocked = L.blocked || new Array(N).fill(0);
@@ -116,7 +120,7 @@ function mountBoard(root, L, { name, label, level, onExit, onSolved }) {
   for (let i = 0; i < N; i++) if (isGiven(i)) conn[i] = given[i];
   const undoStack = [];
   let lives = LIVES, hints = 0, mistakes = 0, over = false;
-  const t0 = performance.now();
+  let t0 = performance.now();
 
   const shell = createShell(root, {
     name, label, level, lives: LIVES, onExit, onHint: () => hint(), onUndo: () => undo(),
@@ -575,6 +579,27 @@ function mountBoard(root, L, { name, label, level, onExit, onSolved }) {
 
   // Testzugang (nur mit ?debug in der Adresse)
   if (location.search.includes('debug')) window.__game = { W, H, solution, C, M, toUnits, vb, svg };
+
+  if (saveKey && saveSig) {
+    const _fullSig = `${saveSig}:${W}x${H}`;
+    _saveState = () => {
+      if (over) return;
+      try { localStorage.setItem(saveKey, JSON.stringify({ sig: _fullSig, conn: Array.from(conn), xmark: Array.from(xmark), tmark: Array.from(tmark), lives, mistakes, hints, time: performance.now() - t0 })); } catch {}
+    };
+    _clearSave = () => { try { localStorage.removeItem(saveKey); } catch {} };
+    try {
+      const sv = JSON.parse(localStorage.getItem(saveKey));
+      if (sv && sv.sig === _fullSig && sv.lives > 0 && sv.conn && sv.conn.length === N) {
+        conn.set(sv.conn); xmark.set(sv.xmark || []); tmark.set(sv.tmark || []);
+        for (let i = 0; i < N; i++) if (isGiven(i)) conn[i] = given[i]; // Vorgaben immer korrekt
+        lives = sv.lives; mistakes = sv.mistakes || 0; hints = sv.hints || 0;
+        t0 = performance.now() - (sv.time || 0);
+      }
+    } catch {}
+    const _onHide = () => { if (svg.isConnected && document.visibilityState === 'hidden') _saveState(); };
+    document.addEventListener('visibilitychange', _onHide);
+    window.addEventListener('pagehide', () => { if (svg.isConnected) _saveState(); });
+  }
 
   updateHud();
   render();

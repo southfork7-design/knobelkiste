@@ -26,6 +26,8 @@ function rotAxis(u, a) {
 }
 
 export function mountArrows3d(root, { level, onWin, onExit }) {
+  const SAVE_KEY = 'knobelkiste-arrows3d-stand';
+  let _saveState = () => {}, _clearSave = () => {};
   const L = generateLevel(level);
   const { box, arrows } = L;
   const { cells, D } = box;
@@ -37,7 +39,8 @@ export function mountArrows3d(root, { level, onWin, onExit }) {
   let over = false;
 
   const shell = createShell(root, {
-    name: 'Pfeilwürfel', level, lives: LIVES, onExit, onHint: () => hint(),
+    name: 'Pfeilwürfel', level, lives: LIVES, onHint: () => hint(),
+    onExit: (how) => { if (how === 'menu') _saveState(); else _clearSave(); onExit(how); },
   });
   const canvas = document.createElement('canvas');
   canvas.className = 'board3d';
@@ -749,6 +752,29 @@ export function mountArrows3d(root, { level, onWin, onExit }) {
       pickAt: (x, y) => pick(x, y),
     };
   }
+
+  try {
+    const sv = JSON.parse(localStorage.getItem(SAVE_KEY));
+    if (sv && sv.level === level && sv.count === arrows.length) {
+      lives = sv.lives;
+      hintsUsed = sv.hintsUsed || 0;
+      for (let i = 0; i < sv.removed.length; i++) {
+        if (sv.removed[i] && i < views.length) {
+          const v = views[i]; v.removed = true; v.gone = true;
+          for (const c of v.a.cells) occ[c] = -1;
+          remaining--;
+        }
+      }
+    }
+  } catch {}
+  _saveState = () => {
+    if (over) return;
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify({ level, count: arrows.length, removed: views.map((v) => v.removed), lives, hintsUsed })); } catch {}
+  };
+  _clearSave = () => { try { localStorage.removeItem(SAVE_KEY); } catch {} };
+  const _onHide = () => { if (canvas.isConnected && document.visibilityState === 'hidden') _saveState(); };
+  document.addEventListener('visibilitychange', _onHide);
+  window.addEventListener('pagehide', () => { if (canvas.isConnected) _saveState(); });
 
   updateHud();
   resize();
